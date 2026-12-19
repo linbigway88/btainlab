@@ -21,6 +21,8 @@
       --primary-soft: rgba(129, 140, 248, 0.18);
       --success: #34d399;
       --success-soft: rgba(52, 211, 153, 0.16);
+      --warn: #fb7185;
+      --warn-soft: rgba(251, 113, 133, 0.15);
       --border: #334155;
       --input-bg: #0f172a;
       --shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
@@ -38,6 +40,8 @@
       --primary-soft: rgba(79, 70, 229, 0.12);
       --success: #059669;
       --success-soft: rgba(5, 150, 105, 0.12);
+      --warn: #e11d48;
+      --warn-soft: rgba(225, 29, 72, 0.1);
       --border: #e2e8f0;
       --input-bg: #f8fafc;
       --shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
@@ -310,6 +314,55 @@
       flex-wrap: wrap;
       margin-top: 10px;
     }
+    /* Feedback Card inside Challenge & Modal */
+    .feedback-box {
+      margin-top: 18px;
+      border-radius: 16px;
+      padding: 16px;
+      background: var(--input-bg);
+      border: 1px solid var(--primary);
+      display: none;
+    }
+    .feedback-box.show { display: block; }
+    .fb-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin: 0 0 10px;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .fb-score {
+      font-size: 0.85rem;
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .fb-section {
+      padding: 10px 12px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      font-size: 0.94rem;
+    }
+    .fb-good {
+      background: var(--success-soft);
+      border-left: 4px solid var(--success);
+    }
+    .fb-warn {
+      background: var(--warn-soft);
+      border-left: 4px solid var(--warn);
+    }
+    .fb-next {
+      background: var(--primary-soft);
+      border-left: 4px solid var(--primary);
+    }
+    .fb-section strong { display: block; margin-bottom: 4px; }
+    .fb-list { margin: 4px 0 0; padding-left: 18px; }
+    .fb-list li { margin-bottom: 4px; }
     .diary-toolbar {
       display: flex;
       gap: 8px;
@@ -328,7 +381,6 @@
     .diary-item h3 { margin: 0 0 6px; font-size: 1.05rem; }
     .diary-field { margin: 6px 0; font-size: 0.95rem; }
     .diary-field strong { color: var(--accent); }
-    /* Growth Analysis Styles */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -382,22 +434,25 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.72);
+      background: rgba(2, 6, 23, 0.76);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
       z-index: 100;
+      overflow-y: auto;
     }
     .modal-backdrop.show { display: flex; }
     .modal-card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 22px;
-      padding: 24px;
-      max-width: 420px;
+      padding: 22px;
+      max-width: 520px;
       width: 100%;
-      text-align: center;
+      max-height: 90vh;
+      overflow-y: auto;
+      text-align: left;
       box-shadow: var(--shadow);
     }
     .fireflies {
@@ -432,7 +487,7 @@
     <header>
       <div class="brand">
         <h1>🌙 晚安！大腦拆解實驗室</h1>
-        <p>30 天睡前第一性原則挑戰・每天 5 分鐘，拆掉舊習慣、組出新點子</p>
+        <p>30 天睡前第一性原則挑戰・拆掉舊習慣、獲得即時回饋、組出新點子</p>
       </div>
       <div class="header-actions">
         <button class="btn-ghost" id="themeBtn" onclick="toggleTheme()">☀️ 日間明亮</button>
@@ -473,7 +528,7 @@
       <div class="quick-cta">
         <div>
           <strong id="nextUpTitle">今晚準備好挑戰 Day 1 了嗎？</strong>
-          <div style="font-size:0.88rem;color:var(--text-muted);" id="nextUpSub">睡前 5 分鐘，沒有標準答案，只要敢想就超棒！</div>
+          <div style="font-size:0.88rem;color:var(--text-muted);" id="nextUpSub">睡前 5 分鐘，寫完馬上獲得「大腦教練即時回饋」！</div>
         </div>
         <button class="btn-accent" onclick="goNextUnfinished()">🚀 開始今晚挑戰</button>
       </div>
@@ -529,9 +584,12 @@
         </div>
 
         <div class="action-row">
-          <button class="btn-accent" onclick="saveAnswer()">⭐ 完成打卡・點亮今晚星星</button>
+          <button class="btn-accent" onclick="saveAnswer()">⭐ 完成打卡・看大腦教練回饋</button>
           <button class="btn-ghost" onclick="copyCurrentAnswer()">📋 複製給爸媽看</button>
         </div>
+
+        <!-- Persistent inline feedback for already answered questions -->
+        <div class="feedback-box" id="inlineFeedback"></div>
       </div>
     </section>
 
@@ -588,21 +646,27 @@
     </section>
   </div>
 
-  <!-- Celebration Modal -->
+  <!-- Feedback & Celebration Modal -->
   <div class="modal-backdrop" id="celebrateModal">
     <div class="modal-card">
-      <div style="font-size:3rem;">🌟</div>
-      <h2 style="margin:8px 0;">太棒了！大腦升級完成</h2>
-      <p id="celebrateMsg" style="color:var(--text-muted);margin-bottom:18px;">
-        你成功拆掉一個舊習慣，組出了屬於自己的新點子！帶著這份好奇心安心睡覺吧，晚安 🌙
-      </p>
-      <button class="btn-accent" onclick="closeCelebrate()">晚安，明天見！</button>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <h2 style="margin:0;font-size:1.25rem;">🧠 大腦教練即時回饋</h2>
+        <span class="fb-score" id="modalScoreBadge">思考完整度</span>
+      </div>
+      <div id="modalFeedbackBody"></div>
+      <div class="action-row" style="justify-content:space-between;margin-top:14px;">
+        <button class="btn-ghost" onclick="closeCelebrate()">✏️ 回去修改升級</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-primary" onclick="copySingleForAI()">🤖 請 AI 深度點評這題</button>
+          <button class="btn-accent" onclick="closeCelebrate()">🌙 收到！晚安</button>
+        </div>
+      </div>
     </div>
   </div>
 
   <!-- Custom Question Modal -->
   <div class="modal-backdrop" id="customModal">
-    <div class="modal-card" style="text-align:left;">
+    <div class="modal-card">
       <h3 style="margin-top:0;">➕ 新增我的腦洞題目</h3>
       <div class="step-group">
         <label>主題名稱</label>
@@ -632,36 +696,36 @@
     ];
 
     const BASE_QUESTIONS = [
-      { id: "d1", day: 1, week: 1, topic: "書包", q: "為什麼帶課本上學一定要用「肩膀背的袋子」？如果不能用背的，你會怎麼把書運到學校？", hint: "把東西安全從家裡移到學校，不一定要靠肩膀扛。" },
-      { id: "d2", day: 2, week: 1, topic: "鉛筆盒", q: "鉛筆盒一定要是一個「盒子」嗎？如果不用盒子，文具怎麼帶才不會散落又好拿？", hint: "好找、不弄丟、筆尖不戳破書包。" },
-      { id: "d3", day: 3, week: 1, topic: "雨傘", q: "下雨天一定要「用手撐一支傘」嗎？如果雙手都想空出來，還能怎麼不被淋濕？", hint: "核心是「不讓雨水碰到身體」，不是「拿一根棒子」。" },
-      { id: "d4", day: 4, week: 1, topic: "鬧鐘", q: "叫人起床一定要靠「很吵的嗶嗶聲」嗎？如果不能發出聲音，怎麼讓熟睡的人自然醒來？", hint: "大腦不只聽聲音，還對光線、溫度、氣味與震動有反應。" },
-      { id: "d5", day: 5, week: 1, topic: "牙刷", q: "刷牙一定要「拿一根棒子在嘴裡刷兩分鐘」嗎？如果重新發明潔牙工具，你會怎麼設計？", hint: "目的是「把牙齒表面的菜渣和細菌清乾淨」。" },
-      { id: "d6", day: 6, week: 1, topic: "餐具", q: "吃飯一定要用筷子或湯匙嗎？假設外星人沒看過餐具，怎麼把熱湯和飯送進嘴裡？", hint: "不燙手、乾淨地把食物送進嘴巴。" },
-      { id: "d7", day: 7, week: 1, topic: "棉被", q: "晚上睡覺一定要「蓋一條厚棉被」嗎？如果沒有棉被，怎麼讓身體整晚保持剛好的溫度？", hint: "真正需要的是「保暖」與「被包覆的安全感」。" },
-      { id: "d8", day: 8, week: 2, topic: "回家功課", q: "老師如果取消紙本作業，你要怎麼向老師證明「自己真的學會了」？", hint: "作業的本質是「練習與確認學會」，不是「把紙寫滿」。" },
-      { id: "d9", day: 9, week: 2, topic: "考試", q: "測試有沒有學會，一定要「坐在位子上寫考卷」嗎？如果你當校長，會怎麼考大家？", hint: "考試是為了「找出哪裡還不懂」，而不是比賽分數。" },
-      { id: "d10", day: 10, week: 2, topic: "下課時間", q: "為什麼每堂課都要固定 40 分鐘、下課 10 分鐘？如果由你重排上課和休息節奏，怎麼排最棒？", hint: "休息是為了讓大腦充電、上廁所、活動筋骨。" },
-      { id: "d11", day: 11, week: 2, topic: "營養午餐", q: "中午打飯總是排好長，如果規定「不能排成一直線」，要怎麼讓全班更快吃到熱飯？", hint: "核心是「公平、快速、每個人都拿到餐」。" },
-      { id: "d12", day: 12, week: 2, topic: "背書記單字", q: "記住新知識一定要「一直抄寫或默念」嗎？想想看，你的大腦最容易記住哪種東西？", hint: "大腦喜歡故事、畫面、誇張的聯想和自己動手做。" },
-      { id: "d13", day: 13, week: 2, topic: "教室座位", q: "為什麼課桌椅都要「一排一排面向黑板」？如果教室裡沒有固定桌子，上課會變怎樣？", hint: "座位的功能是「看得到、聽得清、方便討論」。" },
-      { id: "d14", day: 14, week: 2, topic: "聯絡簿", q: "聯絡簿一定要「每天手抄、再給爸媽簽名」嗎？如果沒有紙本聯絡簿，怎麼完成這件事？", hint: "核心是「學生記得待辦事項、家長知道學校狀況」。" },
-      { id: "d15", day: 15, week: 3, topic: "零用錢", q: "想得到一個想要的東西，一定要「用錢買」嗎？如果暫時沒有錢，還能用什麼方法換到？", hint: "錢只是交換工具，本質是「提供別人需要的價值」。" },
-      { id: "d16", day: 16, week: 3, topic: "道歉", q: "惹朋友生氣時，說一句「對不起」就夠了嗎？「道歉」這件事真正想修補的是什麼？", hint: "讓對方知道你懂他的感受，且下次願意改進。" },
-      { id: "d17", day: 17, week: 3, topic: "排隊名店", q: "想吃超人氣點心一定要「站在門口乾等一小時」嗎？如果不准現場排隊，店家可以怎麼做？", hint: "排隊只是為了「公平決定順序」，人不一定要站在原地。" },
-      { id: "d18", day: 18, week: 3, topic: "整理房間", q: "房間一定要收得「看起來空空的」才算整齊嗎？對你來說，房間好用的真正標準是什麼？", hint: "核心是「找東西快、走路不絆倒、乾淨衛生」。" },
-      { id: "d19", day: 19, week: 3, topic: "平板時間", q: "如果爸媽不規定「每天只能玩 30 分鐘」，你會怎麼設計一個自己也同意的規則？", hint: "規定背後想保護的是「視力、睡眠與時間平衡」。" },
-      { id: "d20", day: 20, week: 3, topic: "交新朋友", q: "交朋友一定要「主動走過去自我介紹」嗎？兩個很害羞的人，可以怎麼自然變熟？", hint: "友誼的本質是「一起做有趣的事、慢慢建立信任」。" },
-      { id: "d21", day: 21, week: 3, topic: "分組報告", q: "分組常有人不做事、有人累死，如果讓你重新設計分工規則，怎麼讓每個人都想參與？", hint: "把任務拆成「每個人擅長、又看得到功勞」的小塊。" },
-      { id: "d22", day: 22, week: 4, topic: "交通工具", q: "為什麼車子都要裝「四個圓形輪子」？如果未來的路不是平的，怎麼移動最省力？", hint: "交通的本質是「克服摩擦力與重力，安全送達」。" },
-      { id: "d23", day: 23, week: 4, topic: "動物園", q: "認識動物一定要「把牠們養在園區裡讓人看」嗎？如果動物都在大自然，怎麼近距離認識牠們？", hint: "目的是「觀察與了解動物生態」，不一定是圈養。" },
-      { id: "d24", day: 24, week: 4, topic: "餐廳", q: "餐廳一定要有「菜單、廚師、服務生、餐桌」嗎？如果拿掉其中兩樣，怎麼讓客人一樣開心？", hint: "吃飯的核心是「美味、方便、氣氛好」。" },
-      { id: "d25", day: 25, week: 4, topic: "運動", q: "運動一定要「去操場跑步或做體操」嗎？怎麼把運動藏進每天本來就會做的事情裡？", hint: "身體需要的是「心跳加快、肌肉出力、伸展」。" },
-      { id: "d26", day: 26, week: 4, topic: "過生日", q: "過生日一定要「吃蛋糕、吹蠟燭、收禮物」嗎？如果全部換掉，你會怎麼慶祝這一天？", hint: "核心是「慶祝成長、讓壽星感受到被愛與感謝」。" },
-      { id: "d27", day: 27, week: 4, topic: "垃圾桶", q: "為什麼東西用完都要丟進垃圾桶？如果世界上沒有「垃圾」這個概念，用完的東西可以去哪裡？", hint: "大自然沒有垃圾，所有東西都能變成下一個材料或養分。" },
-      { id: "d28", day: 28, week: 4, topic: "旅遊住宿", q: "出去玩晚上一定要住飯店嗎？睡在外面時，身體真正需要滿足的條件有哪幾個？", hint: "核心是「安全、遮風避雨、能好好睡覺、有水洗漱」。" },
-      { id: "d29", day: 29, week: 4, topic: "睡覺", q: "為什麼人類每天都要花 8 到 10 小時「閉上眼睛不動」？如果大腦在睡覺時偷偷開工廠，它在忙什麼？", hint: "睡眠是用來「修復身體、整理今天學到的記憶」。" },
-      { id: "d30", day: 30, week: 4, topic: "重新設計一天", q: "為什麼每天都要照著「早上上學、下午寫功課、晚上睡覺」的順序過？由你當設計師會怎麼排？", hint: "只要滿足學習、玩樂、吃飯、睡眠，順序可以大洗牌。" }
+      { id: "d1", day: 1, week: 1, topic: "書包", q: "為什麼帶課本上學一定要用「肩膀背的袋子」？如果不能用背的，你會怎麼把書運到學校？", hint: "把東西安全從家裡移到學校，不一定要靠肩膀扛。", blindSpot: "檢查看看你的新點子：遇到「爬樓梯」或「下雨天」時，書本會不會很難移動或淋濕？", levelUp: "試著多問自己：有沒有辦法讓課本『根本不需要每天帶來帶去』？" },
+      { id: "d2", day: 2, week: 1, topic: "鉛筆盒", q: "鉛筆盒一定要是一個「盒子」嗎？如果不用盒子，文具怎麼帶才不會散落又好拿？", hint: "好找、不弄丟、筆尖不戳破書包。", blindSpot: "想想看：如果急著要拿橡皮擦或紅筆，你的設計能在 3 秒內拿到、又不會掉滿地嗎？", levelUp: "可以把『收納』跟『桌面其他東西』（例如課本、桌墊）結合在一起想想看！" },
+      { id: "d3", day: 3, week: 1, topic: "雨傘", q: "下雨天一定要「用手撐一支傘」嗎？如果雙手都想空出來，還能怎麼不被淋濕？", hint: "核心是「不讓雨水碰到身體」，不是「拿一根棒子」。", blindSpot: "檢查看看：如果遇到「吹大風」或「要走進教室收起來」的時候，你的新點子會不會弄得溼答答？", levelUp: "除了改變身體上的裝備，有沒有辦法改變『走路的路線』或『衣服材質』？" },
+      { id: "d4", day: 4, week: 1, topic: "鬧鐘", q: "叫人起床一定要靠「很吵的嗶嗶聲」嗎？如果不能發出聲音，怎麼讓熟睡的人自然醒來？", hint: "大腦不只聽聲音，還對光線、溫度、氣味與震動有反應。", blindSpot: "小心一個盲點：這個方法會不會「太溫柔」結果不小心睡過頭，或是「太嚇人」讓早上心情變差？", levelUp: "試著結合兩種感官（例如：微光＋香噴噴的早餐味道），設計一套『黃金 5 分鐘喚醒流程』！" },
+      { id: "d5", day: 5, week: 1, topic: "牙刷", q: "刷牙一定要「拿一根棒子在嘴裡刷兩分鐘」嗎？如果重新發明潔牙工具，你會怎麼設計？", hint: "目的是「把牙齒表面的菜渣和細菌清乾淨」。", blindSpot: "檢查看看：牙齒最難清的是「牙縫」和「最裡面的臼齒」，你的發明清得到那裡嗎？", levelUp: "想想看『吃東西』的過程能不能順便潔牙，讓刷牙變得像吃點心一樣有趣？" },
+      { id: "d6", day: 6, week: 1, topic: "餐具", q: "吃飯一定要用筷子或湯匙嗎？假設外星人沒看過餐具，怎麼把熱湯和飯送進嘴裡？", hint: "不燙手、乾淨地把食物送進嘴巴。", blindSpot: "檢查看看：你的方法同時適合「滾燙的湯」跟「一粒一粒的飯」嗎？會不會滴到衣服？", levelUp: "如果不改變拿食物的工具，而是『改變食物的形狀』，會不會更聰明？" },
+      { id: "d7", day: 7, week: 1, topic: "棉被", q: "晚上睡覺一定要「蓋一條厚棉被」嗎？如果沒有棉被，怎麼讓身體整晚保持剛好的溫度？", hint: "真正需要的是「保暖」與「被包覆的安全感」。", blindSpot: "想想看：半夜如果「突然覺得太熱」或「翻身踢掉」，你的設計能自動調節溫度嗎？", levelUp: "除了保暖，很多人沒蓋被子會睡不著是因為缺乏『安全感』，你的設計怎麼兼顧這點？" },
+      { id: "d8", day: 8, week: 2, topic: "回家功課", q: "老師如果取消紙本作業，你要怎麼向老師證明「自己真的學會了」？", hint: "作業的本質是「練習與確認學會」，不是「把紙寫滿」。", blindSpot: "檢查看看：如果全班有 25 個人，老師有足夠的時間一個一個檢查你的新方法嗎？", levelUp: "試著想想『教會別人』這招：如果由你當小老師錄 1 分鐘短片或出題考同學，效果會如何？" },
+      { id: "d9", day: 9, week: 2, topic: "考試", q: "測試有沒有學會，一定要「坐在位子上寫考卷」嗎？如果你當校長，會怎麼考大家？", hint: "考試是為了「找出哪裡還不懂」，而不是比賽分數。", blindSpot: "小心一個盲點：你的考法會不會讓「害羞但其實會的同學」吃虧，或是很難公平評分？", levelUp: "把考試想像成『遊戲闖關』：答錯不是扣分，而是觸發什麼樣的提示幫你過關？" },
+      { id: "d10", day: 10, week: 2, topic: "下課時間", q: "為什麼每堂課都要固定 40 分鐘、下課 10 分鐘？如果由你重排上課和休息節奏，怎麼排最棒？", hint: "休息是為了讓大腦充電、上廁所、活動筋骨。", blindSpot: "檢查看看：如果不同科目時間不一樣，全校老師和各班教室會不會很難對齊換課時間？", levelUp: "想想看一天當中『哪個時段大腦最清醒』、『哪個時段最容易愛睏』，把難的課排在最清醒的時候！" },
+      { id: "d11", day: 11, week: 2, topic: "營養午餐", q: "中午打飯總是排好長，如果規定「不能排成一直線」，要怎麼讓全班更快吃到熱飯？", hint: "核心是「公平、快速、每個人都拿到餐」。", blindSpot: "檢查看看：你的新方法會不會造成「菜湯灑出來」或「有人多拿、後面的人沒吃到」？", levelUp: "借鏡餐廳的『分站式』或『送到座位』概念，算算看全班能不能在 3 分鐘內打完飯！" },
+      { id: "d12", day: 12, week: 2, topic: "背書記單字", q: "記住新知識一定要「一直抄寫或默念」嗎？想想看，你的大腦最容易記住哪種東西？", hint: "大腦喜歡故事、畫面、誇張的聯想和自己動手做。", blindSpot: "小心一個盲點：有些方法「當下覺得很有趣」，但過了三天就忘了，怎麼安排複習？", levelUp: "試著挑一個今天最難背的單字或課文，馬上用你的新方法幫它編一個 10 秒小故事！" },
+      { id: "d13", day: 13, week: 2, topic: "教室座位", q: "為什麼課桌椅都要「一排一排面向黑板」？如果教室裡沒有固定桌子，上課會變怎樣？", hint: "座位的功能是「看得到、聽得清、方便討論」。", blindSpot: "檢查看看：沒有固定桌子時，大家要「寫字」或「放課本水壺」的時候會不會不方便？", levelUp: "想想看教室能不能像『積木』一樣，上國語課、自然課、討論課各自變形？" },
+      { id: "d14", day: 14, week: 2, topic: "聯絡簿", q: "聯絡簿一定要「每天手抄、再給爸媽簽名」嗎？如果沒有紙本聯絡簿，怎麼完成這件事？", hint: "核心是「學生記得待辦事項、家長知道學校狀況」。", blindSpot: "檢查看看：如果完全靠手機或平板，會不會反而讓小朋友「忘記自己看、全靠爸媽提醒」？", levelUp: "想想看怎麼設計一個機制，讓『自己確認任務完成』變得像打勾破關一樣有成就感！" },
+      { id: "d15", day: 15, week: 3, topic: "零用錢", q: "想得到一個想要的東西，一定要「用錢買」嗎？如果暫時沒有錢，還能用什麼方法換到？", hint: "錢只是交換工具，本質是「提供別人需要的價值」。", blindSpot: "檢查看看：你提供的交換條件，真的是「對方也想要的」嗎？這就是換物成功的核心喔！", levelUp: "列出 3 件你現在就會做的『小專長』（例如畫畫、整理、教功課），想想它們能換到什麼？" },
+      { id: "d16", day: 16, week: 3, topic: "道歉", q: "惹朋友生氣時，說一句「對不起」就夠了嗎？「道歉」這件事真正想修補的是什麼？", hint: "讓對方知道你懂他的感受，且下次願意改進。", blindSpot: "小心一個盲點：道歉時如果一直加『但是因為你先…』，對方通常會覺得你沒有真的懂他喔！", levelUp: "試著把完美道歉拆成 3 句話：『我做錯了什麼』＋『我知道你一定覺得…』＋『我下次會…』。" },
+      { id: "d17", day: 17, week: 3, topic: "排隊名店", q: "想吃超人氣點心一定要「站在門口乾等一小時」嗎？如果不准現場排隊，店家可以怎麼做？", hint: "排隊只是為了「公平決定順序」，人不一定要站在原地。", blindSpot: "檢查看看：如果改成預約或抽號碼牌，遇到「叫到號人卻還沒回來」該怎麼處理才公平？", levelUp: "想想看等待的這段時間，店家能不能設計什麼活動，讓客人覺得『等待本身就很好玩』？" },
+      { id: "d18", day: 18, week: 3, topic: "整理房間", q: "房間一定要收得「看起來空空的」才算整齊嗎？對你來說，房間好用的真正標準是什麼？", hint: "核心是「找東西快、走路不絆倒、乾淨衛生」。", blindSpot: "檢查看看：你覺得『亂中有序』的擺法，如果放久了會不會積灰塵，或是忘記東西放哪？", levelUp: "試著把房間分成『每天必用區（伸手就拿到）』和『偶爾用區（收進箱子）』，會更好維持！" },
+      { id: "d19", day: 19, week: 3, topic: "平板時間", q: "如果爸媽不規定「每天只能玩 30 分鐘」，你會怎麼設計一個自己也同意的規則？", hint: "規定背後想保護的是「視力、睡眠與時間平衡」。", blindSpot: "誠實檢查看看：如果正在玩超精彩的一關，時間到了你真的停得下來嗎？需要什麼煞車機制？", levelUp: "把規則從『限制時間』改成『先完成哪些事＋每 20 分鐘看遠方休息』，爸媽會更放心喔！" },
+      { id: "d20", day: 20, week: 3, topic: "交新朋友", q: "交朋友一定要「主動走過去自我介紹」嗎？兩個很害羞的人，可以怎麼自然變熟？", hint: "友誼的本質是「一起做有趣的事、慢慢建立信任」。", blindSpot: "檢查看看：如果兩個人都在等對方先開口，可能會錯過喔！最小、最不尷尬的第一步是什麼？", levelUp: "試著用『請教一個小問題』或『稱讚對方的一個小東西（如鉛筆盒、貼紙）』當作超自然開場白！" },
+      { id: "d21", day: 21, week: 3, topic: "分組報告", q: "分組常有人不做事、有人累死，如果讓你重新設計分工規則，怎麼讓每個人都想參與？", hint: "把任務拆成「每個人擅長、又看得到功勞」的小塊。", blindSpot: "檢查看看：如果組裡還是有人「忘記做或拖到最後一天」，你的規則有提早發現的機制嗎？", levelUp: "加上『每個人的名字寫在自己負責的那一頁』，功勞看得見，大家通常會更有責任感！" },
+      { id: "d22", day: 22, week: 4, topic: "交通工具", q: "為什麼車子都要裝「四個圓形輪子」？如果未來的路不是平的，怎麼移動最省力？", hint: "交通的本質是「克服摩擦力與重力，安全送達」。", blindSpot: "檢查看看：你的未來交通工具在「轉彎」跟「緊急煞車」時，乘客會不會頭暈或飛出去？", levelUp: "大自然是最強的發明家！想想看『蜘蛛、袋鼠、老鷹、魚』是怎麼在不平的地方移動的？" },
+      { id: "d23", day: 23, week: 4, topic: "動物園", q: "認識動物一定要「把牠們養在園區裡讓人看」嗎？如果動物都在大自然，怎麼近距離認識牠們？", hint: "目的是「觀察與了解動物生態」，不一定是圈養。", blindSpot: "檢查看看：人類去大自然觀察時，會不會不小心「吵到動物」或「破壞牠們的家」？", levelUp: "結合科技（例如迷你無人機、即時生態攝影機、AR 投影），怎麼讓觀察既有臨場感又零打擾？" },
+      { id: "d24", day: 24, week: 4, topic: "餐廳", q: "餐廳一定要有「菜單、廚師、服務生、餐桌」嗎？如果拿掉其中兩樣，怎麼讓客人一樣開心？", hint: "吃飯的核心是「美味、方便、氣氛好」。", blindSpot: "檢查看看：拿掉那兩樣之後，客人會不會不知道「要吃什麼」或「等太久」？", levelUp: "試著把『拿掉的缺點』變成『最大特色』（例如沒有菜單＝每天開盲盒驚喜料理）！" },
+      { id: "d25", day: 25, week: 4, topic: "運動", q: "運動一定要「去操場跑步或做體操」嗎？怎麼把運動藏進每天本來就會做的事情裡？", hint: "身體需要的是「心跳加快、肌肉出力、伸展」。", blindSpot: "檢查看看：藏進日常的運動會不會「強度太輕」或「三天後就忘記做」？", levelUp: "幫日常動作加上『遊戲積分』（例如刷牙時單腳站、走樓梯集點），大腦就會愛上它！" },
+      { id: "d26", day: 26, week: 4, topic: "過生日", q: "過生日一定要「吃蛋糕、吹蠟燭、收禮物」嗎？如果全部換掉，你會怎麼慶祝這一天？", hint: "核心是「慶祝成長、讓壽星感受到被愛與感謝」。", blindSpot: "檢查看看：你的新慶祝方式，除了壽星開心，來參加的家人或朋友也能一起有參與感嗎？", levelUp: "試著把生日變成『感謝日』或『專屬冒險日』，創造一個十年後還會記得的回憶！" },
+      { id: "d27", day: 27, week: 4, topic: "垃圾桶", q: "為什麼東西用完都要丟進垃圾桶？如果世界上沒有「垃圾」這個概念，用完的東西可以去哪裡？", hint: "大自然沒有垃圾，所有東西都能變成下一個材料或養分。", blindSpot: "檢查看看：如果東西要重複利用，誰來負責「清洗」跟「分類」？會不會太麻煩導致大家懶得做？", levelUp: "從『源頭設計』想想看：如果包裝本身就能吃掉、溶在水裡、或變成盆栽，根本就不會產生垃圾！" },
+      { id: "d28", day: 28, week: 4, topic: "旅遊住宿", q: "出去玩晚上一定要住飯店嗎？睡在外面時，身體真正需要滿足的條件有哪幾個？", hint: "核心是「安全、遮風避雨、能好好睡覺、有水洗漱」。", blindSpot: "檢查看看：如果晚上突然「下大雨」或「變很冷」，你的住宿點子能保護大家平安睡好嗎？", levelUp: "把住宿變成『體驗的一部分』（例如樹屋、星空帳篷、移動露營車），讓睡覺本身就是景點！" },
+      { id: "d29", day: 29, week: 4, topic: "睡覺", q: "為什麼人類每天都要花 8 到 10 小時「閉上眼睛不動」？如果大腦在睡覺時偷偷開工廠，它在忙什麼？", hint: "睡眠是用來「修復身體、整理今天學到的記憶」。", blindSpot: "想想看：如果熬夜不睡覺，大腦工廠裡的『記憶整理員』和『身體維修工』沒上班會發生什麼事？", levelUp: "幫自己的大腦工廠取個名字，今晚躺上床時就當作『準時讓維修團隊開工』吧！" },
+      { id: "d30", day: 30, week: 4, topic: "重新設計一天", q: "為什麼每天都要照著「早上上學、下午寫功課、晚上睡覺」的順序過？由你當設計師會怎麼排？", hint: "只要滿足學習、玩樂、吃飯、睡眠，順序可以大洗牌。", blindSpot: "檢查看看：你的新時間表裡，『睡眠時間』夠嗎？而且爸媽和朋友的作息能跟你配合嗎？", levelUp: "恭喜來到第 30 天！從你的新時間表裡，挑一個『明天就能真的試試看』的小改變開始實踐吧！" }
     ];
 
     const STORAGE_KEY = "goodnight_brain_lab_v1";
@@ -815,6 +879,17 @@
       document.getElementById("ans3").value = rec.ans3 || "";
       selectedMood = rec.mood || "🤯 腦洞大開";
       updateMoodButtons();
+
+      const inlineFb = document.getElementById("inlineFeedback");
+      if (rec.ans1 || rec.ans2 || rec.ans3) {
+        const fb = evaluateAnswer(q, rec.ans1 || "", rec.ans2 || "", rec.ans3 || "");
+        inlineFb.innerHTML = buildFeedbackHTML(fb, true);
+        inlineFb.classList.add("show");
+      } else {
+        inlineFb.classList.remove("show");
+        inlineFb.innerHTML = "";
+      }
+
       switchTab("challenge");
     }
 
@@ -842,6 +917,88 @@
       });
     });
 
+    function evaluateAnswer(q, a1, a2, a3) {
+      const goods = [];
+      const warns = [];
+      let score = 0;
+
+      const l1 = a1.replace(/\s/g, "").length;
+      const l2 = a2.replace(/\s/g, "").length;
+      const l3 = a3.replace(/\s/g, "").length;
+
+      if (l1 >= 6) {
+        score += 30;
+        goods.push("步驟 1 有清楚抓出大家平常的習慣做法！");
+      } else if (l1 > 0) {
+        score += 15;
+        warns.push("步驟 1「大家以為」寫得有點短，可以再多描述一句平常大家都怎麼做。");
+      } else {
+        warns.push("步驟 1 還沒填喔！先寫出『原本大家怎麼做』，才能看出我們打破了什麼習慣。");
+      }
+
+      if (l2 >= 8) {
+        if (a1 && a2 === a1) {
+          score += 15;
+          warns.push("步驟 2「真正需要」跟步驟 1 寫得一樣喔！試著拿掉原本的工具，想想最底層的『目的』是什麼。");
+        } else {
+          score += 35;
+          goods.push("步驟 2 成功往底層挖出核心需求，這是第一性原則最關鍵的一步！");
+        }
+      } else if (l2 > 0) {
+        score += 20;
+        warns.push("步驟 2「真正需要」可以再挖深一點！試著多問一次『如果沒有原本的做法，我們到底想要什麼結果？』");
+      } else {
+        warns.push("步驟 2 還沒寫喔！少了這一步，很容易只是把舊東西改一點點，而沒發現全新的解法。");
+      }
+
+      if (l3 >= 12) {
+        score += 35;
+        goods.push("步驟 3 的新點子很有具體畫面，看得出來你認真動腦發明了！");
+      } else if (l3 > 0) {
+        score += 20;
+        warns.push("步驟 3「我的新點子」很有想法，如果能多補一句『它實際上怎麼運作』會更厲害！");
+      } else {
+        warns.push("步驟 3 還沒填喔！大膽寫下一個天馬行空的新點子，沒有標準答案！");
+      }
+
+      if (goods.length === 0) {
+        goods.push("願意動筆記錄想法就是最棒的開始！");
+      }
+
+      const blindSpot = q.blindSpot || "檢查看看你的新點子：在『最不方便的時候』（例如趕時間、人很多或下雨天），它還好用嗎？";
+      const levelUp = q.levelUp || "試著幫你的新點子加上一個限制條件（例如『不能花錢』或『明天就能試試看』），看看能進化成什麼！";
+
+      let levelLabel = "⭐ 思考啟航";
+      if (score >= 95) levelLabel = "🏆 滿分拆解大師";
+      else if (score >= 75) levelLabel = "🌟 優秀發明家";
+      else if (score >= 50) levelLabel = "✨ 潛力思考員";
+
+      return { score, levelLabel, goods, warns, blindSpot, levelUp };
+    }
+
+    function buildFeedbackHTML(fb, isInline) {
+      const header = isInline ? `<div class="fb-title"><span>🧠 大腦教練回饋</span><span class="fb-score">${fb.levelLabel}（${fb.score} 分）</span></div>` : "";
+      const warnItems = fb.warns.map(w => `<li>${escapeHtml(w)}</li>`).join("");
+      return `
+        ${header}
+        <div class="fb-section fb-good">
+          <strong>🌟 做得超棒的地方</strong>
+          <ul class="fb-list">${fb.goods.map(g => `<li>${escapeHtml(g)}</li>`).join("")}</ul>
+        </div>
+        <div class="fb-section fb-warn">
+          <strong>🔍 思考體檢（可能漏掉或可以補強的地方）</strong>
+          <ul class="fb-list">
+            ${warnItems}
+            <li><strong>本題盲點檢查：</strong>${escapeHtml(fb.blindSpot)}</li>
+          </ul>
+        </div>
+        <div class="fb-section fb-next">
+          <strong>🚀 怎麼讓想法更進步（進階挑戰）</strong>
+          <div>${escapeHtml(fb.levelUp)}</div>
+        </div>
+      `;
+    }
+
     function saveAnswer() {
       const ans1 = document.getElementById("ans1").value.trim();
       const ans2 = document.getElementById("ans2").value.trim();
@@ -861,7 +1018,17 @@
       renderStats();
       renderCalendar();
       spawnFireflies();
+
+      const q = getAllQuestions().find(item => item.id === currentQId) || BASE_QUESTIONS[0];
+      const fb = evaluateAnswer(q, ans1, ans2, ans3);
+
+      document.getElementById("modalScoreBadge").textContent = `${fb.levelLabel}（${fb.score} 分）`;
+      document.getElementById("modalFeedbackBody").innerHTML = buildFeedbackHTML(fb, false);
       document.getElementById("celebrateModal").classList.add("show");
+
+      const inlineFb = document.getElementById("inlineFeedback");
+      inlineFb.innerHTML = buildFeedbackHTML(fb, true);
+      inlineFb.classList.add("show");
     }
 
     function spawnFireflies() {
@@ -893,6 +1060,21 @@
       navigator.clipboard.writeText(text).then(() => alert("已複製！可以直接貼給爸媽看囉！")).catch(() => alert("複製失敗，請手動選取文字。"));
     }
 
+    function copySingleForAI() {
+      const q = getAllQuestions().find(item => item.id === currentQId);
+      const text = `請擔任溫暖的兒童第一性原則教練，針對國小 5、6 年級的「${state.nickname}」今晚的回答給予具體回饋（請用小朋友聽得懂的語氣）：\n` +
+        `1. 稱讚 1 個她想得很棒的亮點\n` +
+        `2. 溫柔指出 1～2 個她可能沒想到的盲點或思考不周的地方\n` +
+        `3. 給她 1 個具體的進步方向或延伸問題\n\n` +
+        `【題目：${q.topic}】${q.q}\n` +
+        `1️⃣ 大家以為：${document.getElementById("ans1").value || "（未填）"}\n` +
+        `2️⃣ 真正需要：${document.getElementById("ans2").value || "（未填）"}\n` +
+        `3️⃣ 我的新點子：${document.getElementById("ans3").value || "（未填）"}`;
+      navigator.clipboard.writeText(text)
+        .then(() => alert("已複製這題的 AI 點評指令！貼到 Gemini 就能獲得專屬深度回饋喔！"))
+        .catch(() => alert("複製失敗，請手動選取文字。"));
+    }
+
     function renderDiary() {
       const filter = document.getElementById("weekFilter").value;
       const list = document.getElementById("diaryList");
@@ -912,7 +1094,7 @@
           <div class="diary-item">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <h3>${q.day ? `Day ${q.day}・` : "自訂・"}${q.topic} ${r.mood || ""}</h3>
-              <button class="btn-ghost" style="padding:5px 10px;font-size:0.82rem;" onclick="openChallenge('${q.id}')">✏️ 修改</button>
+              <button class="btn-ghost" style="padding:5px 10px;font-size:0.82rem;" onclick="openChallenge('${q.id}')">✏️ 修改與看回饋</button>
             </div>
             <div style="font-size:0.85rem;color:var(--text-muted);margin-bottom:8px;">${r.updatedAt || ""}</div>
             <div class="diary-field"><strong>大家以為：</strong>${escapeHtml(r.ans1)}</div>
@@ -1036,7 +1218,7 @@
         return;
       }
       let promptText = `請擔任兒童思考力教練，針對國小 5、6 年級的「${state.nickname}」在【30 天第一性原則睡前挑戰】中的紀錄（共完成 ${completed.length} 題），寫一份溫暖、具體且充滿鼓勵的「思考力成長分析報告」：\n`;
-      promptText += `1. 找出 3 個最有創意或最有洞察力的回答亮點\n2. 分析她拆解問題的思考風格與進步的地方\n3. 給她一句專屬的小小發明家鼓勵評語\n\n以下是她的完整思考紀錄：\n`;
+      promptText += `1. 找出 3 個最有創意或最有洞察力的回答亮點\n2. 分析她拆解問題的思考風格、常見盲點與進步的地方\n3. 給她一句專屬的小小發明家鼓勵評語\n\n以下是她的完整思考紀錄：\n`;
       completed.forEach(q => {
         const r = state.records[q.id];
         promptText += `\n【${q.day ? 'Day ' + q.day : '自訂'} - ${q.topic}】(${r.mood || ""})\n`;
